@@ -213,9 +213,12 @@
         @apply w-[75%] max-w-[33rem] min-w-[min(333px,calc(100vw_-_2rem))] mx-auto;
     }
 
-    /* Dinkus separator: user-written --- in post content */
+    /* Dinkus separator: user-written --- in post content.
+       h-auto overrides Tailwind Preflight's height: 0 so ::before doesn't overlap
+       the next paragraph; py-4 keeps vertical breathing room even if a site resets
+       article spacing with space-y-0. */
     .blog-content-width + .post-content > hr {
-        @apply overflow-visible text-center mx-auto mb-12;
+        @apply h-auto overflow-visible text-center mx-auto py-4;
     }
 
     .blog-content-width + .post-content > hr::before {
