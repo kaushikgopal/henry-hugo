@@ -1,6 +1,9 @@
 {{- $host := (urls.Parse .Site.BaseURL).Host | replaceRE ":\\d+$" "" -}}
 {{- $slug := .Slug | strings.TrimPrefix "/" | strings.TrimSuffix "/" -}}
 {{- $label := printf "%s/%s/%s" $host .Section $slug -}}
+{{- $title := .Params.og_title | default .Title -}}
+{{- $isLight := eq (.Params.og_theme | default (.Site.Params.og_theme | default "dark")) "light" -}}
+{{- $isLongTitle := gt (len $title) 48 -}}
 <!doctype html>
 <html lang="{{ .Language.Lang }}">
   <head>
@@ -8,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {{ partial "styles.html" . }}
     <style>
-      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #000; }
+      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: {{ if $isLight }}#ffffff{{ else }}#000000{{ end }}; }
       body.font-mono {
         font-family: "Code Saver VF", "Geist Mono", ui-monospace, "Cascadia Code", "Menlo", "Consolas", "DejaVu Sans Mono", monospace;
         font-feature-settings: "ss02" 1;
@@ -20,16 +23,16 @@
     </style>
   </head>
   <body class="font-mono">
-    <div id="og-root" class="w-[1200px] h-[630px] bg-black text-white flex flex-col">
+    <div id="og-root" class="w-[1200px] h-[630px] flex flex-col {{ if $isLight }}bg-white text-[#151515]{{ else }}bg-black text-white{{ end }}">
 
       {{/* ── terminal chrome ── */}}
-      <div class="h-[58px] flex items-center px-6 border-b border-white/5 shrink-0 bg-[#151515]">
+      <div class="h-[58px] flex items-center px-6 border-b shrink-0 {{ if $isLight }}border-black/10 bg-[#f2f2f2]{{ else }}border-white/5 bg-[#151515]{{ end }}">
         <div class="flex gap-2.5">
           <span class="w-4 h-4 rounded-full bg-[#ff5f57]"></span>
           <span class="w-4 h-4 rounded-full bg-[#febc2e]"></span>
           <span class="w-4 h-4 rounded-full bg-[#28c840]"></span>
         </div>
-        <span class="flex-1 text-center text-[20px] text-white/80 tracking-wide">{{ $label }}</span>
+        <span class="flex-1 text-center text-[20px] tracking-wide {{ if $isLight }}text-black/70{{ else }}text-white/80{{ end }}">{{ $label }}</span>
         <div class="w-[62px]"></div> {{/* balance the dots */}}
       </div>
 
@@ -38,17 +41,17 @@
 
         {{/* left column: title + optional summary */}}
         <div class="flex flex-col justify-center flex-1 min-w-0">
-          <h1 class="text-[64px] leading-[1.08] font-bold tracking-tight text-white m-0 line-clamp-4">
-            {{ with .Params.og_title }}{{ . }}{{ else }}{{ .Title }}{{ end }}
+          <h1 class="{{ if $isLongTitle }}text-[48px] leading-[1.12] line-clamp-5{{ else }}text-[64px] leading-[1.08] line-clamp-4{{ end }} font-bold tracking-tight m-0 {{ if $isLight }}text-[#151515]{{ else }}text-white{{ end }}">
+            {{ $title }}
           </h1>
           {{ if .Site.Params.og_show_desc }}
-          <p class="text-slate-400 text-[22px] leading-[1.5] mt-6 max-w-[640px] line-clamp-5 m-0">
+          <p class="{{ if $isLight }}text-slate-600{{ else }}text-slate-400{{ end }} text-[22px] leading-[1.5] mt-6 max-w-[640px] line-clamp-5 m-0">
             {{ partial "get-first-paragraph-ellipsised.html" .Content }}
           </p>
           {{ end }}
           {{/* ── fish prompt ── */}}
           <div class="mt-8 text-[22px] flex items-center gap-[6px]">
-            <span class="text-[#5af78e]">&gt;</span>
+            <span class="{{ if $isLight }}text-[#169c46]{{ else }}text-[#5af78e]{{ end }}">&gt;</span>
             <span class="inline-block w-[12px] h-[24px] bg-[#b8336a]"></span>
           </div>
         </div>
@@ -66,6 +69,7 @@
       (async () => {
         await document.fonts.ready;
 
+        const isLight = {{ if $isLight }}true{{ else }}false{{ end }};
         const canvas = document.getElementById('og-portrait');
         const ctx = canvas.getContext('2d');
         const W = canvas.width;
@@ -80,13 +84,15 @@
           img.onerror = reject;
         });
 
-        // draw image scaled to fill canvas
-        const scale = Math.max(W / img.width, H / img.height);
+        // draw image scaled to fit canvas (contain for transparent logos, cover for photos)
+        const scale = isLight
+          ? Math.min(W / img.width, H / img.height) * 0.92
+          : Math.max(W / img.width, H / img.height);
         const sw = img.width * scale;
         const sh = img.height * scale;
         ctx.drawImage(img, (W - sw) / 2, (H - sh) / 2, sw, sh);
 
-        // halftone dot effect: round dots on a grid, size = brightness, color preserved
+        // halftone dot effect: round dots on a grid, color preserved
         // og_dot_grid controls density: higher = more dots (default 48)
         const GRID = {{ .Site.Params.og_dot_grid | default 48 }};
         const spacing = W / GRID;
@@ -96,7 +102,7 @@
         const imageData = ctx.getImageData(0, 0, W, H);
         const d = imageData.data;
 
-        // clear to black
+        // clear canvas
         ctx.clearRect(0, 0, W, H);
 
         // draw halftone dots
@@ -109,11 +115,14 @@
             const sx = Math.min(Math.floor(cx), W - 1);
             const sy = Math.min(Math.floor(cy), H - 1);
             const i = (sy * W + sx) * 4;
-            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
 
-            // luminance → dot radius
+            if (a < 20) continue;
+
+            // luminance → dot radius (dark bg: bright pixels bigger; light bg: dark pixels bigger)
             const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-            const radius = lum * maxR;
+            const weight = isLight ? Math.max(0.28, 1 - lum * 0.72) : lum;
+            const radius = weight * maxR * (a / 255);
 
             if (radius > 0.5) {
               ctx.beginPath();
