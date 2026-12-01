@@ -278,8 +278,29 @@
         @apply font-bold text-ht-light no-underline hover:text-hc;
     }
 
+    /* ==========================================================================
+       Post Content - Tables
+       ========================================================================== */
+
+    .post-content table {
+        @apply w-full border-separate border-spacing-0 rounded-lg border border-ht-lightest overflow-hidden text-left text-base leading-snug;
+    }
+
     .post-content th {
-        @apply border-b-2 border-ht-light py-2;
+        @apply bg-hbg-lightest border-b border-ht-light py-2.5 px-4 text-left font-semibold text-ht-dark align-bottom;
+    }
+
+    .post-content td {
+        @apply border-b border-ht-lightest py-2.5 px-4 align-top;
+    }
+
+    .post-content th:not(:last-child),
+    .post-content td:not(:last-child) {
+        @apply border-r border-ht-lightest;
+    }
+
+    .post-content tbody tr:last-child td {
+        @apply border-b-0;
     }
 
     .footnotes ol {
