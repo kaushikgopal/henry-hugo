@@ -1,15 +1,12 @@
 {{ $related := .Site.RegularPages.Related . }}
 {{ $related := where $related "Type" "ne" "log" }}
 {{ with $related }}
-<div class="related-posts py-10">
-  <h3 class="font-bold text-ht-light text-[2em] mb-3">You might also enjoy</h3>
-  <ul class="post-related-links ms-3.5">
+<div class="related-posts py-12">
+  <h3 class="font-title font-bold text-ht-dark text-2xl mb-4 tracking-[-0.02em]">You might also enjoy</h3>
+  <ul class="post-related-links ms-4 space-y-2.5">
     {{ range first 5 . }}
-    <li class="related-post list-disc w-fit
-              text-ht-lighter
-                  text-xs      mt-2
-                  md:text-base md:mt-1">
-      <a class="decoration-ht-lightest" href="{{ .RelPermalink }}">
+    <li class="related-post list-disc w-fit text-base leading-snug marker:text-hc">
+      <a class="text-ht no-underline font-medium transition-colors duration-200 hover:text-hc hover:underline hover:decoration-hc hover:decoration-solid hover:underline-offset-[0.22em]" href="{{ .RelPermalink }}">
         {{ partial "get-title-for-post.html" . }}
       </a>
     </li>

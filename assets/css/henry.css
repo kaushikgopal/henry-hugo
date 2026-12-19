@@ -373,7 +373,7 @@
     .pill-slate {
         @apply  w-fit border-2 border-ht-light rounded-lg bg-transparent
                 px-1 py-1 no-underline
-                hover:bg-ht-light text-ht-light hover:text-ht-lightest
+                hover:bg-ht-light text-ht-light hover:text-hbg
                 text-xs font-body font-semibold uppercase;
     }
 

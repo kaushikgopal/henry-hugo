@@ -7,7 +7,7 @@
     <h1 class="post-title
                     font-title font-black text-ht-dark
                     text-[2em] md:text-5xl xl:text-6xl
-                    md:mt-8 text-center md:text-left">
+                    md:mt-8 text-left text-pretty">
       <!-- Handle external links differently -->
       {{ if .Params.externalLink }}
       <a
@@ -77,7 +77,7 @@
 
   {{ if and (not (eq .Section "log")) (not .Params.timeless) (not (eq .Type "shorts")) }}
   <footer
-    class="post-published-date blog-content-width pt-[3em] text-left text-ht-lightest font-medium text-sm md:text-base"
+    class="post-published-date blog-content-width pt-[3em] text-left text-ht-lighter font-medium text-sm tabular-nums tracking-[0.01em]"
   >
     {{ .Date.Format "January 2, 2006" }}
   </footer>
