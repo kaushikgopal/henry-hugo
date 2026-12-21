@@ -116,12 +116,18 @@ echo "  Output: $out"
 # ensure output directory exists
 mkdir -p "$(dirname "$out")"
 
+BROWSE_BIN="${BROWSE_BIN:-$(command -v browse || command -v opencode-browser || true)}"
+if [[ -z "$BROWSE_BIN" ]]; then
+  echo "Error: 'browse' (OpenCode Browse) not found in PATH" >&2
+  exit 1
+fi
+
 tmp_png=$(mktemp /tmp/og-banner-XXXXXX.png)
 override_config=""
 tmp_swift=""
 emoji_png=""
 emoji_link=""
-trap 'rm -f "$tmp_png" "$override_config" "$tmp_swift" "$emoji_png" "$emoji_link"; kill $(lsof -ti:'"$PORT"') 2>/dev/null || true; agent-browser --session "$SESSION" close 2>/dev/null || true' EXIT
+trap 'rm -f "$tmp_png" "$override_config" "$tmp_swift" "$emoji_png" "$emoji_link"; kill $(lsof -ti:'"$PORT"') 2>/dev/null || true; "$BROWSE_BIN" tabs --action close --tab "$SESSION" >/dev/null 2>&1 || true' EXIT
 
 if [[ -n "$EMOJI" ]] && [[ -z "$AVATAR" ]]; then
   mkdir -p static/images
@@ -186,13 +192,14 @@ if [[ "$status" != "200" ]]; then
   exit 1
 fi
 
-# screenshot with agent-browser
+# screenshot with OpenCode Browse (`browse`)
 echo "  Screenshotting: $url"
-agent-browser --session "$SESSION" open "$url"
-agent-browser --session "$SESSION" set viewport 1200 630
-agent-browser --session "$SESSION" wait --fn "window.__OG_READY === true"
-agent-browser --session "$SESSION" screenshot "$tmp_png"
-agent-browser --session "$SESSION" close
+"$BROWSE_BIN" tabs --json "{\"action\":\"new\",\"id\":\"${SESSION}\",\"group\":\"og-banner\",\"allowedOrigins\":[\"http://127.0.0.1:${PORT}\"]}" >/dev/null
+"$BROWSE_BIN" emulate --json "{\"tab\":\"${SESSION}\",\"viewport\":{\"width\":1200,\"height\":630,\"deviceScaleFactor\":1,\"mobile\":false}}" >/dev/null
+"$BROWSE_BIN" navigate "$url" --tab "$SESSION" >/dev/null
+"$BROWSE_BIN" eval --json "{\"tab\":\"${SESSION}\",\"world\":\"main\",\"timeout\":15000,\"expression\":\"new Promise((resolve, reject) => { const start = Date.now(); const poll = () => { if (window.__OG_READY === true) return resolve(true); if (Date.now() - start > 14000) return reject(new Error('Timed out waiting for window.__OG_READY')); setTimeout(poll, 50); }; poll(); })\"}" >/dev/null
+"$BROWSE_BIN" screenshot --tab "$SESSION" --scale css --format png --output "$tmp_png" >/dev/null
+"$BROWSE_BIN" tabs --action close --tab "$SESSION" >/dev/null 2>&1 || true
 
 # convert to webp
 echo "  Converting to WebP..."
