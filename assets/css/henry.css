@@ -236,6 +236,10 @@
         @apply text-center no-underline font-bold text-xs pt-1;
     }
 
+    .post-content figure figcaption a {
+        @apply decoration-1;
+    }
+
     .post-content *:not(figure.full-bleed) img {
         @apply border-4 border-black rounded-md;
     }
